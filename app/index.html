@@ -83,8 +83,9 @@ async function health() {
       : 'no model loaded';
     if (j.ffmpeg === false && modelReady) {
       $('decnote').textContent =
-        'Browser recordings (WebM) need FFmpeg, which is not installed. ' +
-        'Upload a WAV file instead, or install FFmpeg and restart the server.';
+        'Browser recordings (WebM) need FFmpeg, which was not found. ' +
+        'Fix: pip install imageio-ffmpeg, then restart the server. ' +
+        'Uploading a WAV file works without it.';
       $('decnote').hidden = false;
     }
     if (!modelReady) {

@@ -804,7 +804,13 @@ Browser recording fails ("could not decode this audio", or nothing happens)
       macOS   : brew install ffmpeg
       Linux   : sudo apt install ffmpeg
     Restart the server afterwards; the startup line should read
-      "decoders: libsndfile=1.2.x  ffmpeg=yes"
+      "decoders: libsndfile=1.2.x  ffmpeg=/path/to/ffmpeg"
+    EASIER: no system install needed. `pip install imageio-ffmpeg` puts a
+    working ffmpeg inside your virtual environment and this project already
+    lists it in requirements.txt:
+      pip install -r requirements.txt
+    The server reports where ffmpeg came from in /healthz:
+      "ffmpeg_source": "imageio-ffmpeg (pip)"
     Without FFmpeg the page shows a yellow warning and the Record button will
     not work - upload a WAV instead. To convert one:
       ffmpeg -i recording.webm -ar 16000 -ac 1 clip.wav

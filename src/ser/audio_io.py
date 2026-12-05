@@ -39,20 +39,61 @@ def to_mono(y: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(y, dtype=np.float32)
 
 
+def find_ffmpeg() -> str | None:
+    """Locate an ffmpeg binary.
+
+    Order: SER_FFMPEG env var -> PATH -> the binary bundled by the
+    `imageio-ffmpeg` pip package. The bundled one means Windows users do not
+    have to install anything system-wide, which is the difference between the
+    demo working and a support question.
+    """
+    import os
+
+    override = os.environ.get("SER_FFMPEG")
+    if override and Path(override).is_file():
+        return override
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:                                     # noqa: BLE001
+        return None
+
+
 def ffmpeg_available() -> bool:
-    return shutil.which("ffmpeg") is not None
+    return find_ffmpeg() is not None
+
+
+def ffmpeg_source() -> str:
+    """Human-readable description of where ffmpeg came from."""
+    import os
+
+    if os.environ.get("SER_FFMPEG"):
+        return "SER_FFMPEG"
+    if shutil.which("ffmpeg"):
+        return "PATH"
+    try:
+        import imageio_ffmpeg  # noqa: F401
+
+        return "imageio-ffmpeg (pip)"
+    except Exception:                                     # noqa: BLE001
+        return "missing"
 
 
 def decode_via_ffmpeg(blob: bytes, ext: str = "") -> tuple[np.ndarray, int]:
     """Decode with the ffmpeg binary. Raises ValueError if it is absent/failed."""
-    if not ffmpeg_available():
+    exe = find_ffmpeg()
+    if not exe:
         raise ValueError("ffmpeg is not installed")
     with tempfile.TemporaryDirectory() as td:
         src = Path(td) / f"in{ext or '.bin'}"
         dst = Path(td) / "out.wav"
         src.write_bytes(blob)
         proc = subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-i", str(src),
+            [exe, "-v", "error", "-y", "-i", str(src),
              "-ac", "1", "-ar", str(SAMPLE_RATE), str(dst)],
             capture_output=True, timeout=120)
         if proc.returncode != 0 or not dst.is_file():

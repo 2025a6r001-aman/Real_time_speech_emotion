@@ -17,7 +17,9 @@ scikit-learn>=1.3,<1.6       # extra metrics if you want them
 matplotlib>=3.7              # figures in reports/
 tqdm>=4.66
 
-# Demo (skip on a headless server)
+# Demo. imageio-ffmpeg ships an ffmpeg binary, so browser recordings
+# (WebM/Opus from MediaRecorder) decode without any system install.
+imageio-ffmpeg>=0.4.9
 sounddevice>=0.4.6
 
 # Development

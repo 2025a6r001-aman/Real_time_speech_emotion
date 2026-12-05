@@ -46,9 +46,10 @@ STATE: dict = {"predictor": None, "error": None, "model": None,
 def detect_decoders() -> None:
     """Record which decoders are present so the UI can warn before upload."""
     try:
-        from ser.audio_io import ffmpeg_available
+        from ser.audio_io import ffmpeg_available, ffmpeg_source
 
         STATE["ffmpeg"] = bool(ffmpeg_available())
+        STATE["ffmpeg_source"] = ffmpeg_source()
     except Exception:                                     # noqa: BLE001
         STATE["ffmpeg"] = False
     try:
@@ -58,11 +59,11 @@ def detect_decoders() -> None:
     except Exception:                                     # noqa: BLE001
         STATE["version"] = "missing"
     print(f"decoders: libsndfile={STATE['version']}  "
-          f"ffmpeg={'yes' if STATE['ffmpeg'] else 'NO'}")
+          f"ffmpeg={STATE.get('ffmpeg_source', 'missing')}")
     if not STATE["ffmpeg"]:
-        print("  NOTE: without ffmpeg, browser recordings (WebM/Opus) cannot be "
-              "decoded.\n"
-              "        Either install ffmpeg, or upload a WAV file.")
+        print("  NOTE: browser recordings (WebM/Opus) cannot be decoded without\n"
+              "        ffmpeg. Fix with:  pip install imageio-ffmpeg\n"
+              "        or upload a WAV file.")
 
 
 def load_model(model_dir: str | None, allow_fallback: bool) -> None:
@@ -144,6 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                 "fallback_model": STATE.get("fallback", False),
                 "error": STATE["error"],
                 "ffmpeg": STATE["ffmpeg"],
+                "ffmpeg_source": STATE.get("ffmpeg_source", "missing"),
                 "libsndfile": STATE["version"],
             })
             return
@@ -198,7 +200,25 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 preds = STATE["predictor"].predict_bytes(blob, top_k=None,
                                                          ext=ext)
-                dur = wav_duration(blob)
+                # Duration from the decoded audio, so WebM/Opus reports too.
+                try:
+                    from ser.audio_io import decode_audio_bytes
+
+                    audio, a_sr = decode_audio_bytes(blob, ext)
+                    dur = len(audio) / float(a_sr or 1)
+                    if dur < 0.25:
+                        self._json(400, {
+                            "error": "recording too short",
+                            "detail": f"decoded {dur:.2f}s of audio",
+                            "hint": "Speak for at least 1-2 seconds. The model "
+                                    "uses a 4 s window; shorter clips are padded "
+                                    "and give unreliable predictions.",
+                        })
+                        return
+                except ValueError:
+                    raise
+                except Exception:                          # noqa: BLE001
+                    dur = wav_duration(blob)
             except Exception as exc:                       # noqa: BLE001
                 msg = str(exc)
                 if "Format not recognised" in msg or "Error opening" in msg:
