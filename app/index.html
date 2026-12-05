@@ -52,6 +52,7 @@
     </div>
     <audio id="player" controls hidden></audio>
     <div id="status">Ready.</div>
+    <div id="decnote" class="warn" style="margin-top:10px;" hidden></div>
   </div>
 
   <div class="card" id="resultCard" hidden>
@@ -80,6 +81,12 @@ async function health() {
     $('modelBadge').textContent = modelReady
       ? (fallback ? 'public fallback model' : 'trained model')
       : 'no model loaded';
+    if (j.ffmpeg === false && modelReady) {
+      $('decnote').textContent =
+        'Browser recordings (WebM) need FFmpeg, which is not installed. ' +
+        'Upload a WAV file instead, or install FFmpeg and restart the server.';
+      $('decnote').hidden = false;
+    }
     if (!modelReady) {
       $('status').textContent = 'Server has no model yet.\n' + (j.error || '') +
         '\nTrain one (see process.txt), then restart with --model runs/local/best';

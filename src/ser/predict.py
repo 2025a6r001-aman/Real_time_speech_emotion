@@ -8,11 +8,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .audio_io import FFMPEG_EXTS, decode_audio_bytes, ffmpeg_available  # noqa: F401
 from .data import SAMPLE_RATE, resample, to_mono
 
 DEFAULT_LOCAL = "runs/local/best"
 FALLBACK_HF = "Dpngtm/wav2vec2-emotion-recognition"
-
 
 class EmotionPredictor:
     """Wraps a waveform classifier with the project's label convention.
@@ -107,6 +107,21 @@ class EmotionPredictor:
         import soundfile as sf
 
         data, sr = sf.read(str(path), dtype="float32", always_2d=False)
+        return self.predict(data, sr, top_k=top_k)
+
+    def predict_bytes(self, blob: bytes, top_k: int | None = None,
+                      ext: str = "") -> list[dict]:
+        """Predict straight from file bytes, with no temporary file.
+
+        Web uploads arrive in memory. Writing them to disk and reading them back
+        fails on Windows whenever anything still holds the file open (antivirus,
+        the search indexer, a leaked handle) with WinError 32. Decoding from a
+        BytesIO removes the filesystem from the path entirely.
+
+        Browser recordings (webm/opus, m4a) are not readable by libsndfile, so
+        we fall back to FFmpeg when it is installed.
+        """
+        data, sr = decode_audio_bytes(blob, ext)
         return self.predict(data, sr, top_k=top_k)
 
 
