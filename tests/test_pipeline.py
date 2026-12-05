@@ -122,6 +122,39 @@ def test_features(tmp: Path = Path("/tmp")) -> None:
     check("npz row reconstruction", len(row0) == 16000)
 
 
+def test_decode_from_bytes() -> None:
+    """The web upload path must never touch the filesystem (Windows WinError 32)."""
+    import io
+    import wave as wavemod
+
+    buf = io.BytesIO()
+    y = tone(1.0)
+    pcm = (np.clip(y, -1, 1) * 32767).astype(np.int16)
+    with wavemod.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+    blob = buf.getvalue()
+
+    from ser.audio_io import decode_audio_bytes
+
+    data, sr = decode_audio_bytes(blob, ".wav")
+    check("bytes decode returns audio", len(data) == len(pcm))
+    check("bytes decode keeps sample rate", sr == SR)
+    check("bytes decode is mono 1-D", data.ndim == 1)
+
+    # A file that is not audio must raise a ValueError with guidance, not crash.
+    try:
+        decode_audio_bytes(b"this is not audio" * 100, ".webm")
+        check("garbage bytes rejected", False)
+    except ValueError as exc:
+        check("garbage bytes rejected", True)
+        check("rejection explains the fix",
+              "ffmpeg" in str(exc).lower() or "wav" in str(exc).lower(),
+              str(exc)[:80])
+
+
 def test_metrics() -> None:
     classes = labels.CLASSES
     y_true = np.array([0, 0, 1, 1, 2, 2])
@@ -166,6 +199,7 @@ def main() -> int:
     print("audio"); test_audio()
     print("augment"); test_augment()
     print("splits"); test_splits()
+    print("decode-from-bytes"); test_decode_from_bytes()
     print("metrics"); test_metrics()
     with tempfile.TemporaryDirectory() as td:
         print("features"); test_features(Path(td))
