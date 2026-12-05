@@ -64,3 +64,31 @@ Replaces the original scripts (`live_emotion.py`, `tes_audio.py`, the 107-cell
 notebook), which loaded a third-party model and documented a run that had silently
 dropped 84% of its training data. Those files are kept for reference; see
 `instructions.txt` for the evidence.
+## Trained Model
+
+The trained Speech Emotion Recognition model is hosted on Hugging Face.
+
+**Model Repository:** [Speech Emotion Recognition]## Trained Model
+
+The trained Speech Emotion Recognition model is hosted on Hugging Face.
+
+**Model Repository:**[Speech Emotion Recognition Model](https://huggingface.co/aman-0178/speech-emotion-recognition/tree/main)
+**Dataset:** RAVDESS
+
+**Number of emotions:** 8
+
+**Test Accuracy:** 80%
+
+**Test Macro F1 Score:** 0.793
+
+**Test Weighted F1 Score:** 0.7965
+
+**Dataset:** RAVDESS
+
+**Number of emotions:** 8
+
+**Test Accuracy:** 80%
+
+**Test Macro F1 Score:** 0.793
+
+**Test Weighted F1 Score:** 0.7965
