@@ -787,6 +787,34 @@ Browser: "Cannot reach the server" / blank page
     -> or use the upload button / `ser predict --audio file.wav`
     -> iPhone/Safari needs HTTPS: use uploads, or host the app with HTTPS
 
+"Failed: PermissionError: [WinError 32] ... being used by another process"
+    This was a bug in the upload handler: it wrote the upload to a Windows temp
+    file that was still held open. Fixed - uploads are now decoded in memory.
+    If you still see it, you are running an older copy:
+      git pull && restart the server.
+    Surviving variants and their causes:
+    * antivirus locking C:\Users\...\Temp -> add the repo folder to your
+      antivirus exclusions, or just update the code (no temp file is used now)
+    * OneDrive-synced folders -> run the server from a non-synced folder
+
+Browser recording fails ("could not decode this audio", or nothing happens)
+    Chrome/Edge record WebM/Opus; Safari records m4a. Neither is WAV, and
+    libsndfile cannot read them. The server needs FFmpeg for those:
+      Windows : winget install Gyan.FFmpeg      (then open a NEW terminal)
+      macOS   : brew install ffmpeg
+      Linux   : sudo apt install ffmpeg
+    Restart the server afterwards; the startup line should read
+      "decoders: libsndfile=1.2.x  ffmpeg=/path/to/ffmpeg"
+    EASIER: no system install needed. `pip install imageio-ffmpeg` puts a
+    working ffmpeg inside your virtual environment and this project already
+    lists it in requirements.txt:
+      pip install -r requirements.txt
+    The server reports where ffmpeg came from in /healthz:
+      "ffmpeg_source": "imageio-ffmpeg (pip)"
+    Without FFmpeg the page shows a yellow warning and the Record button will
+    not work - upload a WAV instead. To convert one:
+      ffmpeg -i recording.webm -ar 16000 -ac 1 clip.wav
+
 Upload rejected: "unsupported file type"
     Allowed: wav, flac, ogg, mp3, m4a, aiff. Convert with:
       ffmpeg -i input.m4a -ar 16000 -ac 1 output.wav
